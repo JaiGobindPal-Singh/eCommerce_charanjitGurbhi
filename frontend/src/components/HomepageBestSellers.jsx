@@ -1,33 +1,60 @@
-import { IndianRupee } from 'lucide-react';
+import { ArrowUpRight, IndianRupee } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import SkeletonLoading from './SkeletonLoading.jsx';
 import { fetchProducts } from '../utils/productUtils.js';
 import { useNavigate } from 'react-router-dom';
+
 function ProductCard({ product, onClick, isLoading }) {
     return (
-        <div
-            className="flex flex-col w-40 z-0 hover:scale-105  transition-all duration-250 rounded-lg py-2  flex-shrink-0 cursor-pointer   max-md:w-32"
+        <button
+            type="button"
             onClick={onClick}
+            disabled={isLoading}
+            className="group flex w-full flex-col overflow-hidden rounded-2xl border border-dark-textcolor/10 bg-white/80 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-light-textcolor/30 hover:shadow-lg hover:shadow-dark-textcolor/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-textcolor disabled:cursor-default"
         >
-            <div className="rounded-lg w-40 h-40  border-dark-textcolor overflow-hidden lg:w-60 lg:h-60 max-md:w-32 max-md:h-32 object-cover">
-                {!isLoading ? <img
-                    className="object-cover w-full h-full rounded-lg "
-                    src={product?.imageUrl || "null"}
-                    alt={product?.name}
-                    loading="lazy"
-                /> : <SkeletonLoading className='h-full' />}
+            <div className="relative aspect-square w-full overflow-hidden bg-main-background">
+                {isLoading ? (
+                    <SkeletonLoading className="h-full w-full" />
+                ) : (
+                    <>
+                        <img
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            src={product?.imageUrl}
+                            alt={product?.name || "Product"}
+                            loading="lazy"
+                        />
+                        <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-main-background text-dark-textcolor shadow-sm transition group-hover:bg-light-textcolor group-hover:text-white">
+                            <ArrowUpRight size={18} aria-hidden="true" />
+                        </span>
+                    </>
+                )}
             </div>
-            <div className="capitalize font-semibold text-lg max-md:text-base w-full text-left pl-2 ">
-                {isLoading ? <SkeletonLoading /> : product?.name || "--"}
+            <div className="flex w-full flex-1 flex-col gap-2 p-3 sm:p-4">
+                <span className="line-clamp-2 min-h-12 text-sm font-bold capitalize text-dark-textcolor sm:text-base">
+                    {isLoading ? <SkeletonLoading /> : product?.name || "Product"}
+                </span>
+                <span className="flex items-center gap-2">
+                    {isLoading ? (
+                        <SkeletonLoading className="w-24" />
+                    ) : (
+                        <>
+                            <span className="flex items-center font-bold text-light-textcolor">
+                                <IndianRupee size={16} aria-hidden="true" />
+                                {product?.price ?? "--"}
+                            </span>
+                            {product?.comparePrice && (
+                                <span className="text-xs text-dark-textcolor/50 line-through">
+                                    <span className="sr-only">Was </span>₹{product.comparePrice}
+                                </span>
+                            )}
+                        </>
+                    )}
+                </span>
             </div>
-            <div className="flex gap-2 text-base items-center">
-                <p className='flex items-center'><span><IndianRupee /></span>{isLoading ? "--" : product?.price || "--"}</p>
-                <p className='line-through'>{isLoading ? "" : product?.comparePrice || ""}</p>
-
-            </div>
-        </div>
+        </button>
     );
 }
+
 export default function HomepageBestSellers() {
     const [isLoading, setIsLoading] = useState(true);
     const [products, setProducts] = useState([]);
@@ -35,38 +62,35 @@ export default function HomepageBestSellers() {
 
     useEffect(() => {
         fetchProducts(1).then((ps) => {
-            setProducts(ps);
+            setProducts(Array.isArray(ps) ? ps : []);
             setIsLoading(false);
         });
     }, []);
 
-    //sample data
-    // const product = {
-    //     name: "amla candy",
-    //     price: 1200,
-    //     comparePrice: 2300,
-    //     imageUrl: ""
-    // }
-
     return (
-        <div className=" mt-5 mb-5">
-            <div className="homeBestSellers w-full text-center flex flex-col items-center gap-2 justify-between">
-                <h1 className="font-bold text-3xl w-full text-nowrap max-sm:text-xl">Best Sellers</h1>
-                <div className="hrline w-16 h-1 bg-light-textcolor "></div>
+        <section className="px-4 py-12 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-7xl">
+                <div className="mb-8 flex flex-col items-center gap-2 text-center sm:mb-10">
+                    <p className="text-xs font-bold uppercase tracking-[0.24em] text-light-textcolor">Loved by our customers</p>
+                    <h2 className="text-2xl font-bold text-dark-textcolor sm:text-3xl">Best Sellers</h2>
+                    <p className="max-w-xl text-sm text-dark-textcolor/70 sm:text-base">Discover a few of the favorites everyone keeps coming back for.</p>
+                </div>
+                {products.length > 0 || isLoading ? (
+                    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                        {isLoading
+                            ? [0, 1, 2, 3].map((item) => <ProductCard key={item} isLoading />)
+                            : products.slice(0, 4).map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                    onClick={() => navigate('/products')}
+                                />
+                            ))}
+                    </div>
+                ) : (
+                    <p className="py-8 text-center text-sm text-dark-textcolor/70">Our best sellers will be available soon.</p>
+                )}
             </div>
-            <div className="categoryBox w-full grid grid-cols-4 items-center justify-items-center pt-10 max-md:grid-cols-3 max-sm:grid-cols-2 ">
-
-                 {!products?.length && <>
-                    <ProductCard  isLoading={true}/>
-                    <ProductCard  isLoading={true}/>
-                    <ProductCard  isLoading={true}/>
-                    <ProductCard  isLoading={true}/>
-                </>}
-                {products?.slice(0, 4).map((product) => {
-                    return <ProductCard key={product.id} product={product} isLoading={isLoading} onClick={() => navigate('/products')} />
-                })}
-
-            </div>
-        </div>
+        </section>
     )
 }

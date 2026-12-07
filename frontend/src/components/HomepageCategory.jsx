@@ -2,29 +2,43 @@ import { useEffect, useState } from "react";
 import { getCategories } from "../utils/categoryUtils";
 import { useNavigate } from "react-router-dom";
 import SkeletonLoading from "./SkeletonLoading";
-function CategoryCard({ title, image, onClick, isLoading }) {
+import { ArrowUpRight } from "lucide-react";
 
+function CategoryCard({ title, image, onClick, isLoading }) {
     return (
-        <div
-            className="page flex flex-col w-60 z-0 hover:scale-105  transition-all duration-250 rounded-lg items-center py-5 gap-2 flex-shrink-0 cursor-pointer pb-10"
+        <button
+            type="button"
             onClick={onClick}
+            disabled={isLoading}
+            className="group flex w-full flex-col overflow-hidden rounded-2xl border border-dark-textcolor/10 bg-white/75 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:border-light-textcolor/30 hover:shadow-lg hover:shadow-dark-textcolor/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-textcolor disabled:cursor-default"
         >
-            <div className="rounded-full bg-white w-40 h-40  border-dark-textcolor overflow-hidden lg:w-60 lg:h-60 max-md:w-32 max-md:h-32 ">
-                {!isLoading ?<img
-                    className="object-cover w-full h-full rounded-full"
-                    src={image || "null"}
-                    alt={title}
-                    loading="lazy"
-                />:
-                <SkeletonLoading className={"h-full w-full"}/>
-                }
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-main-background">
+                {isLoading ? (
+                    <SkeletonLoading className="h-full w-full" />
+                ) : (
+                    <>
+                        <img
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            src={image}
+                            alt=""
+                            loading="lazy"
+                        />
+                        <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-main-background text-dark-textcolor shadow-sm transition group-hover:bg-light-textcolor group-hover:text-white">
+                            <ArrowUpRight size={18} aria-hidden="true" />
+                        </span>
+                    </>
+                )}
             </div>
-            <div className="capitalize font-semibold text-xl max-md:text-lg w-full text-center">
-                {title || <SkeletonLoading className={"max-w-12 overflow-hidden"}/>}
+            <div className="flex min-h-16 w-full items-center justify-between gap-2 px-4 py-3">
+                <span className="text-base font-bold capitalize text-dark-textcolor sm:text-lg">
+                    {isLoading ? <SkeletonLoading className="w-28" /> : title}
+                </span>
+                {!isLoading && <span className="h-1 w-6 rounded-full bg-light-textcolor/50" aria-hidden="true" />}
             </div>
-        </div>
+        </button>
     );
 }
+
 export default function HomepageCategory() {
     const navigate = useNavigate();
     const [categories, setCategories] = useState([]);
@@ -34,7 +48,7 @@ export default function HomepageCategory() {
         let isMounted = true;
         getCategories().then((cats) => {
             if (isMounted) {
-                setCategories(cats) || [];
+                setCategories(Array.isArray(cats) ? cats : []);
                 setIsLoading(false);
             }
         });
@@ -44,26 +58,30 @@ export default function HomepageCategory() {
     }, []);
 
     return (
-        <div className="pt-5 bg-section-background drop-shadow-md">
-            <div className="homeCategoryHeading w-full  flex items-center gap-12 max-sm:gap-4 justify-center">
-                <div className="hrline w-20 h-1 bg-light-textcolor "></div>
-                <h1 className="font-bold text-3xl text-nowrap max-sm:text-xl">Shop By Category</h1>
-                <div className="hrline w-20 h-1 bg-light-textcolor "></div>
+        <section className="bg-section-background px-4 py-12 sm:px-6 sm:py-16">
+            <div className="mx-auto max-w-7xl">
+                <div className="mb-8 flex flex-col items-center gap-2 text-center sm:mb-10">
+                    <p className="text-xs font-bold uppercase tracking-[0.24em] text-light-textcolor">A little something for everyone</p>
+                    <h2 className="text-2xl font-bold text-dark-textcolor sm:text-3xl">Shop by Category</h2>
+                    <p className="max-w-xl text-sm text-dark-textcolor/70 sm:text-base">Explore the flavors and favorites made for your everyday moments.</p>
+                </div>
+                {categories.length > 0 || isLoading ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+                        {isLoading
+                            ? [0, 1, 2, 3].map((item) => <CategoryCard key={item} isLoading />)
+                            : categories.slice(0, 4).map((cat) => (
+                                <CategoryCard
+                                    key={cat.id}
+                                    title={cat.name}
+                                    image={cat.iconUrl}
+                                    onClick={() => navigate(`/products?search=${encodeURIComponent(cat.name)}`)}
+                                />
+                            ))}
+                    </div>
+                ) : (
+                    <p className="py-8 text-center text-sm text-dark-textcolor/70">Categories will be available soon.</p>
+                )}
             </div>
-            <div className="categoryBox w-full grid grid-cols-4 items-center justify-items-center pt-10 max-md:grid-cols-3 max-sm:grid-cols-2 max-md:pt-5">
-                {!isLoading && !!categories?.length &&
-                    categories?.slice(0, 4).map((cat) => {
-                        return <CategoryCard key={cat.id} title={cat.name} image={cat.iconUrl} onClick={() => navigate(`/products?search=${cat.name}`)} isLoading={false} />
-                    })
-                }
-                {!categories?.length && <>
-                    <CategoryCard  isLoading={true}/>
-                    <CategoryCard  isLoading={true}/>
-                    <CategoryCard  isLoading={true}/>
-                    <CategoryCard  isLoading={true}/>
-                </>}
-
-            </div>
-        </div>
+        </section>
     )
 }
